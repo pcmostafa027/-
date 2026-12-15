@@ -1,0 +1,242 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidWorkoutSession(data) {
+      return data.title is string && data.title.size() >= 1 && data.title.size() <= 80 &&
+             data.focusArea is string && data.focusArea.size() <= 40 &&
+             data.dateEpochDay is int && data.dateEpochDay >= 0 && data.dateEpochDay <= 100000 &&
+             data.durationMinutes is int && data.durationMinutes >= 0 && data.durationMinutes <= 600 &&
+             data.notes is string && data.notes.size() <= 1000 &&
+             data.completed is bool &&
+             data.exerciseCount is int && data.exerciseCount >= 0 && data.exerciseCount <= 200 &&
+             (data.totalVolumeKg is int || data.totalVolumeKg is float) &&
+             data.totalVolumeKg >= 0 && data.totalVolumeKg <= 1000000;
+    }
+
+    function isValidWorkoutExercise(data) {
+      return data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+             data.sets is int && data.sets >= 1 && data.sets <= 50 &&
+             data.reps is int && data.reps >= 1 && data.reps <= 500 &&
+             (data.weightKg is int || data.weightKg is float) &&
+             data.weightKg >= 0 && data.weightKg <= 2000 &&
+             data.restSeconds is int && data.restSeconds >= 0 && data.restSeconds <= 1800 &&
+             data.videoUrl is string && data.videoUrl.size() <= 500 &&
+             data.notes is string && data.notes.size() <= 1000 &&
+             data.completedSets is int && data.completedSets >= 0 && data.completedSets <= 50 &&
+             data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 500;
+    }
+
+    function isValidMealEntry(data) {
+      return data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+             data.description is string && data.description.size() <= 500 &&
+             data.slot in ['BREAKFAST', 'LUNCH', 'DINNER', 'SNACK'] &&
+             data.dateEpochDay is int && data.dateEpochDay >= 0 && data.dateEpochDay <= 100000 &&
+             data.calories is int && data.calories >= 0 && data.calories <= 10000 &&
+             (data.proteinGrams is int || data.proteinGrams is float) && data.proteinGrams >= 0 && data.proteinGrams <= 1000 &&
+             (data.carbsGrams is int || data.carbsGrams is float) && data.carbsGrams >= 0 && data.carbsGrams <= 1000 &&
+             (data.fatGrams is int || data.fatGrams is float) && data.fatGrams >= 0 && data.fatGrams <= 1000 &&
+             data.completed is bool;
+    }
+
+    function isValidNoteEntry(data) {
+      return data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.content is string && data.content.size() <= 5000 &&
+             data.category in ['DAILY', 'WORKOUT', 'REMINDER'] &&
+             data.dateEpochDay is int && data.dateEpochDay >= 0 && data.dateEpochDay <= 100000 &&
+             data.pinned is bool &&
+             data.reminderCompleted is bool;
+    }
+
+    function isValidAlarmEntry(data) {
+      return data.label is string && data.label.size() <= 80 &&
+             data.hour is int && data.hour >= 0 && data.hour <= 23 &&
+             data.minute is int && data.minute >= 0 && data.minute <= 59 &&
+             data.enabled is bool &&
+             data.vibrate is bool &&
+             data.requestCode is int && data.requestCode >= 0 && data.requestCode <= 2147483647;
+    }
+
+    function isValidProSheet(data) {
+      return data.title is string && data.title.size() >= 1 && data.title.size() <= 60 &&
+             data.metricLabel is string && data.metricLabel.size() <= 40 &&
+             data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 200;
+    }
+
+    function isValidProSheetRow(data) {
+      return data.rowIndex is int && data.rowIndex >= 0 && data.rowIndex <= 500 &&
+             data.rowLabel is string && data.rowLabel.size() <= 60 &&
+             data.noteText is string && data.noteText.size() <= 2000 &&
+             data.photoData is string && data.photoData.size() <= 180000 &&
+             data.stars is int && data.stars >= 0 && data.stars <= 5 &&
+             (data.numericValue is int || data.numericValue is float) &&
+             data.numericValue >= -1000000000 && data.numericValue <= 1000000000 &&
+             data.valueNote is string && data.valueNote.size() <= 40;
+    }
+
+    match /users/{userId}/workouts/{workoutId} {
+      allow get: if isOwner(userId) && isValidId(workoutId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+                       isValidId(workoutId) &&
+                       incoming().keys().hasAll(['title', 'focusArea', 'dateEpochDay', 'durationMinutes', 'notes', 'completed', 'exerciseCount', 'totalVolumeKg', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['title', 'focusArea', 'dateEpochDay', 'durationMinutes', 'notes', 'completed', 'exerciseCount', 'totalVolumeKg', 'createdAt', 'updatedAt']) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       isValidWorkoutSession(incoming());
+      allow update: if isOwner(userId) &&
+                       isValidId(workoutId) &&
+                       isValidWorkoutSession(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['title', 'focusArea', 'dateEpochDay', 'durationMinutes', 'notes', 'completed', 'exerciseCount', 'totalVolumeKg', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(workoutId);
+
+      match /exercises/{exerciseId} {
+        allow get: if isOwner(userId) && isValidId(workoutId) && isValidId(exerciseId);
+        allow list: if isOwner(userId) && isValidId(workoutId);
+        allow create: if isOwner(userId) &&
+                         isValidId(workoutId) &&
+                         isValidId(exerciseId) &&
+                         incoming().keys().hasAll(['name', 'sets', 'reps', 'weightKg', 'restSeconds', 'videoUrl', 'notes', 'completedSets', 'sortOrder', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['name', 'sets', 'reps', 'weightKg', 'restSeconds', 'videoUrl', 'notes', 'completedSets', 'sortOrder', 'createdAt', 'updatedAt']) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidWorkoutExercise(incoming());
+        allow update: if isOwner(userId) &&
+                         isValidId(workoutId) &&
+                         isValidId(exerciseId) &&
+                         isValidWorkoutExercise(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['name', 'sets', 'reps', 'weightKg', 'restSeconds', 'videoUrl', 'notes', 'completedSets', 'sortOrder', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(workoutId) && isValidId(exerciseId);
+      }
+    }
+
+    match /users/{userId}/meals/{mealId} {
+      allow get: if isOwner(userId) && isValidId(mealId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+                       isValidId(mealId) &&
+                       incoming().keys().hasAll(['name', 'description', 'slot', 'dateEpochDay', 'calories', 'proteinGrams', 'carbsGrams', 'fatGrams', 'completed', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['name', 'description', 'slot', 'dateEpochDay', 'calories', 'proteinGrams', 'carbsGrams', 'fatGrams', 'completed', 'createdAt', 'updatedAt']) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       isValidMealEntry(incoming());
+      allow update: if isOwner(userId) &&
+                       isValidId(mealId) &&
+                       isValidMealEntry(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['name', 'description', 'slot', 'dateEpochDay', 'calories', 'proteinGrams', 'carbsGrams', 'fatGrams', 'completed', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(mealId);
+    }
+
+    match /users/{userId}/notes/{noteId} {
+      allow get: if isOwner(userId) && isValidId(noteId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+                       isValidId(noteId) &&
+                       incoming().keys().hasAll(['title', 'content', 'category', 'dateEpochDay', 'pinned', 'reminderCompleted', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['title', 'content', 'category', 'dateEpochDay', 'pinned', 'reminderCompleted', 'createdAt', 'updatedAt']) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       isValidNoteEntry(incoming());
+      allow update: if isOwner(userId) &&
+                       isValidId(noteId) &&
+                       isValidNoteEntry(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['title', 'content', 'category', 'dateEpochDay', 'pinned', 'reminderCompleted', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(noteId);
+    }
+
+    match /users/{userId}/alarms/{alarmId} {
+      allow get: if isOwner(userId) && isValidId(alarmId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+                       isValidId(alarmId) &&
+                       incoming().keys().hasAll(['label', 'hour', 'minute', 'enabled', 'vibrate', 'requestCode', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['label', 'hour', 'minute', 'enabled', 'vibrate', 'requestCode', 'createdAt', 'updatedAt']) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       isValidAlarmEntry(incoming());
+      allow update: if isOwner(userId) &&
+                       isValidId(alarmId) &&
+                       isValidAlarmEntry(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['label', 'hour', 'minute', 'enabled', 'vibrate', 'requestCode', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(alarmId);
+    }
+
+    match /users/{userId}/proSheets/{sheetId} {
+      allow get: if isOwner(userId) && isValidId(sheetId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+                       isValidId(sheetId) &&
+                       incoming().keys().hasAll(['title', 'metricLabel', 'sortOrder', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['title', 'metricLabel', 'sortOrder', 'createdAt', 'updatedAt']) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       isValidProSheet(incoming());
+      allow update: if isOwner(userId) &&
+                       isValidId(sheetId) &&
+                       isValidProSheet(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['title', 'metricLabel', 'sortOrder', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(sheetId);
+
+      match /rows/{rowId} {
+        allow get: if isOwner(userId) && isValidId(sheetId) && isValidId(rowId);
+        allow list: if isOwner(userId) && isValidId(sheetId);
+        allow create: if isOwner(userId) &&
+                         isValidId(sheetId) &&
+                         isValidId(rowId) &&
+                         incoming().keys().hasAll(['rowIndex', 'rowLabel', 'noteText', 'photoData', 'stars', 'numericValue', 'valueNote', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['rowIndex', 'rowLabel', 'noteText', 'photoData', 'stars', 'numericValue', 'valueNote', 'createdAt', 'updatedAt']) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidProSheetRow(incoming());
+        allow update: if isOwner(userId) &&
+                         isValidId(sheetId) &&
+                         isValidId(rowId) &&
+                         isValidProSheetRow(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['rowIndex', 'rowLabel', 'noteText', 'photoData', 'stars', 'numericValue', 'valueNote', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(sheetId) && isValidId(rowId);
+      }
+    }
+  }
+}

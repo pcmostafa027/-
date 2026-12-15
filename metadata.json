@@ -1,0 +1,8 @@
+{
+  "name": "Remix AquaOS",
+  "description": "An underwater-inspired personal life and fitness operating system with workout journaling, meal planning, clock and timers, personal notebook, and Gemini AI assistant.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

@@ -1,0 +1,152 @@
+{
+  "entities": {
+    "WorkoutSession": {
+      "title": "WorkoutSession",
+      "description": "A daily workout session containing metadata and aggregate progress metrics.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "description": "Session title (1-80 chars)" },
+        "focusArea": { "type": "string", "description": "Primary muscle group or focus (0-40 chars)" },
+        "dateEpochDay": { "type": "integer", "description": "LocalDate epoch day" },
+        "durationMinutes": { "type": "integer", "description": "Workout duration in minutes" },
+        "notes": { "type": "string", "description": "Session summary notes" },
+        "completed": { "type": "boolean", "description": "Whether the workout session is completed" },
+        "exerciseCount": { "type": "integer", "description": "Number of exercises in the session" },
+        "totalVolumeKg": { "type": "number", "description": "Total lifted volume in kg" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["title", "focusArea", "dateEpochDay", "durationMinutes", "notes", "completed", "exerciseCount", "totalVolumeKg", "createdAt", "updatedAt"]
+    },
+    "WorkoutExercise": {
+      "title": "WorkoutExercise",
+      "description": "An exercise inside a workout session with sets, reps, weight, rest timer, video URL, and notes.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Exercise name (1-80 chars)" },
+        "sets": { "type": "integer", "description": "Target number of sets" },
+        "reps": { "type": "integer", "description": "Target repetitions per set" },
+        "weightKg": { "type": "number", "description": "Weight in kilograms" },
+        "restSeconds": { "type": "integer", "description": "Rest duration between sets in seconds" },
+        "videoUrl": { "type": "string", "description": "Optional exercise demonstration URL" },
+        "notes": { "type": "string", "description": "Personal exercise notes" },
+        "completedSets": { "type": "integer", "description": "Completed sets count" },
+        "sortOrder": { "type": "integer", "description": "Ordering index within session" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["name", "sets", "reps", "weightKg", "restSeconds", "videoUrl", "notes", "completedSets", "sortOrder", "createdAt", "updatedAt"]
+    },
+    "MealEntry": {
+      "title": "MealEntry",
+      "description": "A planned or logged meal for a specific day and meal slot.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Meal name (1-80 chars)" },
+        "description": { "type": "string", "description": "Food description and ingredients" },
+        "slot": { "type": "string", "enum": ["BREAKFAST", "LUNCH", "DINNER", "SNACK"], "description": "Meal slot" },
+        "dateEpochDay": { "type": "integer", "description": "LocalDate epoch day" },
+        "calories": { "type": "integer", "description": "Calories in kcal" },
+        "proteinGrams": { "type": "number", "description": "Protein in grams" },
+        "carbsGrams": { "type": "number", "description": "Carbohydrates in grams" },
+        "fatGrams": { "type": "number", "description": "Fat in grams" },
+        "completed": { "type": "boolean", "description": "Whether the meal was eaten/logged" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["name", "description", "slot", "dateEpochDay", "calories", "proteinGrams", "carbsGrams", "fatGrams", "completed", "createdAt", "updatedAt"]
+    },
+    "NoteEntry": {
+      "title": "NoteEntry",
+      "description": "A personal notebook entry for daily notes, workout notes, or reminders.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "description": "Note title (1-120 chars)" },
+        "content": { "type": "string", "description": "Note body (0-5000 chars)" },
+        "category": { "type": "string", "enum": ["DAILY", "WORKOUT", "REMINDER"], "description": "Note category" },
+        "dateEpochDay": { "type": "integer", "description": "LocalDate epoch day" },
+        "pinned": { "type": "boolean", "description": "Pinned to top" },
+        "reminderCompleted": { "type": "boolean", "description": "Reminder completion flag" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["title", "content", "category", "dateEpochDay", "pinned", "reminderCompleted", "createdAt", "updatedAt"]
+    },
+    "AlarmEntry": {
+      "title": "AlarmEntry",
+      "description": "A user-configured custom alarm.",
+      "type": "object",
+      "properties": {
+        "label": { "type": "string", "description": "Alarm label (0-80 chars)" },
+        "hour": { "type": "integer", "description": "Hour of day (0-23)" },
+        "minute": { "type": "integer", "description": "Minute of hour (0-59)" },
+        "enabled": { "type": "boolean", "description": "Whether alarm is active" },
+        "vibrate": { "type": "boolean", "description": "Whether alarm vibrates" },
+        "requestCode": { "type": "integer", "description": "Android PendingIntent request code" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["label", "hour", "minute", "enabled", "vibrate", "requestCode", "createdAt", "updatedAt"]
+    },
+    "ProSheet": {
+      "title": "ProSheet",
+      "description": "An Excel-style workbook sheet inside Notebook Pro.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "description": "Sheet tab title (1-60 chars)" },
+        "metricLabel": { "type": "string", "description": "Label for the opposite table numeric column (0-40 chars)" },
+        "sortOrder": { "type": "integer", "description": "Tab display order (0-200)" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["title", "metricLabel", "sortOrder", "createdAt", "updatedAt"]
+    },
+    "ProSheetRow": {
+      "title": "ProSheetRow",
+      "description": "A synchronized row pairing a text+photo cell with an opposite stars+numeric score cell.",
+      "type": "object",
+      "properties": {
+        "rowIndex": { "type": "integer", "description": "Spreadsheet row number (0-500)" },
+        "rowLabel": { "type": "string", "description": "Short row title or header cell (0-60 chars)" },
+        "noteText": { "type": "string", "description": "Text content in the notebook cell (0-2000 chars)" },
+        "photoData": { "type": "string", "description": "Compact base64 JPEG photo attached to the cell (0-180000 chars)" },
+        "stars": { "type": "integer", "description": "Star rating count in the paired table (0-5)" },
+        "numericValue": { "type": "number", "description": "Numeric value in the paired table" },
+        "valueNote": { "type": "string", "description": "Short unit or numeric tag (0-40 chars)" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["rowIndex", "rowLabel", "noteText", "photoData", "stars", "numericValue", "valueNote", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/workouts/{workoutId}": {
+      "schema": { "$ref": "#/entities/WorkoutSession" },
+      "description": "User-owned workout sessions."
+    },
+    "/users/{userId}/workouts/{workoutId}/exercises/{exerciseId}": {
+      "schema": { "$ref": "#/entities/WorkoutExercise" },
+      "description": "Exercises belonging to a user's workout session."
+    },
+    "/users/{userId}/meals/{mealId}": {
+      "schema": { "$ref": "#/entities/MealEntry" },
+      "description": "User-owned daily and weekly meal entries."
+    },
+    "/users/{userId}/notes/{noteId}": {
+      "schema": { "$ref": "#/entities/NoteEntry" },
+      "description": "User-owned personal notebook entries and reminders."
+    },
+    "/users/{userId}/alarms/{alarmId}": {
+      "schema": { "$ref": "#/entities/AlarmEntry" },
+      "description": "User-owned custom alarms."
+    },
+    "/users/{userId}/proSheets/{sheetId}": {
+      "schema": { "$ref": "#/entities/ProSheet" },
+      "description": "User-owned Notebook Pro Excel-style sheets."
+    },
+    "/users/{userId}/proSheets/{sheetId}/rows/{rowId}": {
+      "schema": { "$ref": "#/entities/ProSheetRow" },
+      "description": "Rows inside a Notebook Pro sheet pairing text+photo with stars+number cells."
+    }
+  }
+}
